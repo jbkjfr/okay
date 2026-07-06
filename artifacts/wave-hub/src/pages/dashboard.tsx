@@ -78,7 +78,7 @@ export default function Dashboard() {
           style={{ borderColor: teal, color: teal, background: showAdd ? 'hsl(173 100% 5%)' : 'transparent' }}
         >
           {showAdd ? <X size={11} /> : <Plus size={11} />}
-          {showAdd ? 'CANCEL' : '+ ADD GAME'}
+          {showAdd ? 'CANCEL' : 'ADD GAME'}
         </button>
       </div>
 

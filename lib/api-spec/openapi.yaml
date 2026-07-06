@@ -3,13 +3,20 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: WAVE HUB - Roblox game monitor API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: assets
+    description: Monitored Roblox game assets
+  - name: events
+    description: System event log
+  - name: settings
+    description: System configuration
+
 paths:
   /healthz:
     get:
@@ -24,6 +31,159 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /assets:
+    get:
+      operationId: listAssets
+      tags: [assets]
+      summary: List all monitored assets
+      responses:
+        "200":
+          description: List of assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+    post:
+      operationId: createAsset
+      tags: [assets]
+      summary: Add a new asset to monitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetInput"
+      responses:
+        "201":
+          description: Asset created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /assets/{id}:
+    delete:
+      operationId: deleteAsset
+      tags: [assets]
+      summary: Remove an asset from monitoring
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Asset deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /assets/{id}/refresh:
+    post:
+      operationId: refreshAsset
+      tags: [assets]
+      summary: Manually refresh asset stats
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Asset refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: Get system event history
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get system settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update system settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /settings/test-webhook:
+    post:
+      operationId: testWebhook
+      tags: [settings]
+      summary: Send a test message to the configured webhook
+      responses:
+        "200":
+          description: Test sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: No webhook configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +194,88 @@ components:
       required:
         - status
 
+    Asset:
+      type: object
+      required: [id, robloxUrl, name, creator, status, playing, visits, favorites, maxPlayers, updatedAt]
+      properties:
+        id:
+          type: integer
+        robloxUrl:
+          type: string
+        placeId:
+          type: ["string", "null"]
+        universeId:
+          type: ["string", "null"]
+        name:
+          type: string
+        creator:
+          type: string
+        status:
+          type: string
+          enum: [online, offline, unknown]
+        playing:
+          type: integer
+        visits:
+          type: integer
+        favorites:
+          type: integer
+        maxPlayers:
+          type: integer
+        discordInvite:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+
+    AssetInput:
+      type: object
+      required: [robloxUrl]
+      properties:
+        robloxUrl:
+          type: string
+        discordInvite:
+          type: ["string", "null"]
+
+    Event:
+      type: object
+      required: [id, eventType, message, createdAt]
+      properties:
+        id:
+          type: integer
+        assetId:
+          type: ["integer", "null"]
+        assetName:
+          type: ["string", "null"]
+        eventType:
+          type: string
+          enum: [status_online, status_offline, asset_added, asset_removed, webhook_sent, test_webhook]
+        message:
+          type: string
+        createdAt:
+          type: string
+
+    Settings:
+      type: object
+      required: [webhookUrl]
+      properties:
+        webhookUrl:
+          type: ["string", "null"]
+
+    SettingsInput:
+      type: object
+      properties:
+        webhookUrl:
+          type: ["string", "null"]
+
+    SuccessResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "WAVE HUB"
+version = "1.0.0"
+id = "artifacts/wave-hub"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18127
+
+[services.development]
+run = "pnpm --filter @workspace/wave-hub run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/wave-hub", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/wave-hub/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18127"
+BASE_PATH = "/"

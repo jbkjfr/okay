@@ -4,7 +4,9 @@ import {
   useGetSettings,
   useUpdateSettings,
   useTestWebhook,
+  useListAssets,
   getGetSettingsQueryKey,
+  getListAssetsQueryKey,
 } from '@workspace/api-client-react';
 import { Save, Zap } from 'lucide-react';
 
@@ -13,28 +15,117 @@ const dim = 'hsl(173 40% 45%)';
 
 type PayloadType = 'diagnostic' | 'online' | 'offline';
 
-const PREVIEW: Record<PayloadType, { title: string; desc: string; color: string }> = {
-  diagnostic: {
-    title: '⚡ WAVE HUB: SYSTEM DIAGNOSTIC',
-    desc: 'TEST PING FROM WAVE HUB CONFIGURATION PANEL. IF YOU ARE READING THIS, THE UPLINK IS SECURE.',
-    color: teal,
-  },
-  online: {
-    title: '✅ GAME IS BACK ONLINE',
-    desc: 'THE GAME IS NOW PLAYABLE. PLAYERS CAN JOIN AGAIN.',
-    color: teal,
-  },
-  offline: {
-    title: '🔴 GAME WENT OFFLINE',
-    desc: 'THE GAME IS CURRENTLY NOT AVAILABLE.',
-    color: '#ff4444',
-  },
-};
+function formatNum(n: number) {
+  return n.toLocaleString('en-US');
+}
+
+/** Renders a Discord embed exactly as it will appear */
+function DiscordEmbedPreview({ type, asset }: {
+  type: PayloadType;
+  asset?: { name: string; creator: string; playing: number; robloxUrl: string; discordInvite?: string | null } | null;
+}) {
+  const isDiag = type === 'diagnostic';
+  const isOnline = type === 'online';
+
+  const accentColor = (type === 'offline') ? '#ff4444' : '#00e5cc';
+
+  const title = isDiag
+    ? '🌊 WAVE HUB — Webhook Test'
+    : isOnline
+      ? `✅ ${asset?.name ?? 'Game'} is back ONLINE`
+      : `🔴 ${asset?.name ?? 'Game'} went OFFLINE`;
+
+  const desc = isDiag
+    ? 'Your webhook is configured correctly and working.'
+    : isOnline
+      ? 'The game is now playable. Players can join again.'
+      : 'The game is currently not available.';
+
+  const inlineFields = isDiag ? [] : [
+    { name: 'Owner', value: asset?.creator ?? '—' },
+    { name: 'Players', value: asset ? formatNum(asset.playing) : '—' },
+  ];
+
+  const blockFields = isDiag ? [] : [
+    { name: 'Roblox', value: asset?.robloxUrl ?? 'https://roblox.com/games/...' },
+    ...(asset?.discordInvite ? [{ name: 'Discord', value: asset.discordInvite }] : []),
+  ];
+
+  const now = new Date();
+  const timeStr = now.toLocaleString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: true,
+  });
+
+  return (
+    <div
+      style={{
+        background: '#36393f',
+        borderRadius: 4,
+        overflow: 'hidden',
+        fontFamily: 'sans-serif',
+        fontSize: 13,
+        color: '#dcddde',
+      }}
+    >
+      {/* @everyone */}
+      <div style={{ padding: '8px 12px 4px', color: '#7289da', fontSize: 12, fontWeight: 600 }}>
+        @everyone
+      </div>
+
+      {/* Embed */}
+      <div style={{ display: 'flex', margin: '0 8px 8px' }}>
+        {/* Color strip */}
+        <div style={{ width: 4, borderRadius: 4, background: accentColor, flexShrink: 0 }} />
+
+        <div style={{ padding: '8px 12px', flex: 1, background: '#2f3136', borderRadius: '0 4px 4px 0' }}>
+          {/* Title */}
+          <div style={{ fontWeight: 700, color: '#fff', marginBottom: 4, fontSize: 14 }}>
+            {title}
+          </div>
+
+          {/* Description */}
+          <div style={{ color: '#b9bbbe', marginBottom: inlineFields.length ? 8 : 0, fontSize: 12, lineHeight: 1.5 }}>
+            {desc}
+          </div>
+
+          {/* Inline fields */}
+          {inlineFields.length > 0 && (
+            <div style={{ display: 'flex', gap: 16, marginBottom: blockFields.length ? 8 : 4 }}>
+              {inlineFields.map(f => (
+                <div key={f.name}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#fff', marginBottom: 2 }}>{f.name}</div>
+                  <div style={{ fontSize: 12, color: '#b9bbbe' }}>{f.value}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Block fields */}
+          {blockFields.map(f => (
+            <div key={f.name} style={{ marginBottom: 4 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#fff', marginBottom: 2 }}>{f.name}</div>
+              <div style={{ fontSize: 12, color: '#00b0f4' }}>{f.value}</div>
+            </div>
+          ))}
+
+          {/* Footer + timestamp */}
+          <div style={{ marginTop: 8, fontSize: 11, color: '#72767d', display: 'flex', gap: 4, alignItems: 'center' }}>
+            WAVE HUB Monitor · {timeStr}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Settings() {
   const queryClient = useQueryClient();
   const { data: settings } = useGetSettings({
     query: { queryKey: getGetSettingsQueryKey() },
+  });
+  const { data: assets = [] } = useListAssets({
+    query: { queryKey: getListAssetsQueryKey() },
   });
 
   const [webhookUrl, setWebhookUrl] = useState('');
@@ -58,7 +149,8 @@ export default function Settings() {
 
   const testMutation = useTestWebhook();
 
-  const preview = PREVIEW[payloadType];
+  // Use the asset with highest player count for the preview
+  const previewAsset = [...assets].sort((a, b) => b.playing - a.playing)[0] ?? null;
 
   return (
     <div>
@@ -88,11 +180,7 @@ export default function Settings() {
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://discord.com/api/webhooks/..."
               className="w-full px-3 py-2 text-xs font-mono bg-transparent border outline-none focus:border-primary transition-colors"
-              style={{
-                borderColor: 'hsl(173 60% 20%)',
-                color: teal,
-                background: 'hsl(155 18% 4%)',
-              }}
+              style={{ borderColor: 'hsl(173 60% 20%)', color: teal, background: 'hsl(155 18% 4%)' }}
             />
             <p className="text-xs mt-1.5 tracking-wider" style={{ color: dim }}>
               LEAVE BLANK TO DISABLE ALERTS
@@ -119,7 +207,7 @@ export default function Settings() {
             {'> WEBHOOK TESTER'}
           </h2>
           <p className="text-xs tracking-wider mb-6" style={{ color: dim }}>
-            DIRECT BROWSER-TO-DISCORD PAYLOAD INJECTION
+            PREVIEW EXACT DISCORD MESSAGE BEFORE FIRING
           </p>
 
           <div className="mb-4">
@@ -131,11 +219,7 @@ export default function Settings() {
               value={settings?.webhookUrl ?? ''}
               readOnly
               className="w-full px-3 py-2 text-xs font-mono bg-transparent border outline-none opacity-60"
-              style={{
-                borderColor: 'hsl(173 60% 20%)',
-                color: teal,
-                background: 'hsl(155 18% 4%)',
-              }}
+              style={{ borderColor: 'hsl(173 60% 20%)', color: teal, background: 'hsl(155 18% 4%)' }}
             />
           </div>
 
@@ -143,7 +227,7 @@ export default function Settings() {
             <label className="block text-xs tracking-widest mb-2" style={{ color: dim }}>
               PAYLOAD TYPE
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               {(['diagnostic', 'online', 'offline'] as PayloadType[]).map((pt) => (
                 <button
                   key={pt}
@@ -161,37 +245,19 @@ export default function Settings() {
             </div>
           </div>
 
-          {/* Preview embed */}
+          {/* Exact Discord preview */}
           <div className="mb-5">
             <label className="block text-xs tracking-widest mb-2" style={{ color: dim }}>
-              PREVIEW EMBED
+              EXACT DISCORD PREVIEW
             </label>
-            <div
-              className="p-3 text-xs"
-              style={{
-                background: 'hsl(155 18% 4%)',
-                borderLeft: `3px solid ${preview.color}`,
-                border: '1px solid hsl(173 60% 15%)',
-                borderLeftColor: preview.color,
-              }}
-            >
-              <div className="font-bold tracking-wider mb-1" style={{ color: preview.color }}>
-                {preview.title}
-              </div>
-              <div className="tracking-wide leading-relaxed" style={{ color: dim }}>
-                {preview.desc}
-              </div>
-            </div>
+            <DiscordEmbedPreview type={payloadType} asset={previewAsset} />
           </div>
 
           <button
             onClick={() => testMutation.mutate()}
             disabled={testMutation.isPending || !settings?.webhookUrl}
             className="w-full flex items-center justify-center gap-2 py-3 text-sm font-bold tracking-widest transition-all hover:opacity-80 disabled:opacity-30"
-            style={{
-              background: teal,
-              color: 'hsl(173 100% 5%)',
-            }}
+            style={{ background: teal, color: 'hsl(173 100% 5%)' }}
           >
             <Zap size={14} />
             {testMutation.isPending ? 'FIRING...' : testMutation.isSuccess ? 'SENT ✓' : 'FIRE WEBHOOK'}

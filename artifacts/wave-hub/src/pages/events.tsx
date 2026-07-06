@@ -21,7 +21,11 @@ const EVENT_CONFIG: Record<EventType, { icon: React.ReactNode; color: string }> 
 
 function formatTimestamp(iso: string) {
   const d = new Date(iso);
-  return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
+  return d.toLocaleString('en-US', {
+    month: '2-digit', day: '2-digit', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', second: '2-digit',
+    hour12: true,
+  }).replace(',', '');
 }
 
 export default function Events() {

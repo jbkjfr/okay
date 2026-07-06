@@ -216,6 +216,13 @@ export default function Settings() {
             <Save size={12} />
             {updateMutation.isPending ? 'SAVING...' : saveStatus === 'saved' ? 'SAVED ✓' : saveStatus === 'error' ? 'ERROR ✗' : 'SAVE CONFIGURATION'}
           </button>
+
+          <div className="mt-8 pt-6">
+            <div className="pl-3 py-1 border-l-2 text-xs tracking-wider leading-relaxed" style={{ borderColor: teal, color: dim }}>
+              ALERTS ARE SENT WHEN A GAME CHANGES STATUS.<br />
+              SET A DISCORD WEBHOOK URL FROM YOUR SERVER SETTINGS.
+            </div>
+          </div>
         </div>
 
         {/* RIGHT: Webhook Tester */}
@@ -240,7 +247,7 @@ export default function Settings() {
             />
           </div>
 
-          <div className="mb-4">
+          <div className="mb-4 border-b pb-5" style={{ borderColor: 'hsl(173 60% 15%)' }}>
             <label className="block text-xs tracking-widest mb-2" style={{ color: dim }}>
               PAYLOAD TYPE
             </label>
@@ -274,7 +281,7 @@ export default function Settings() {
             onClick={fireWebhook}
             disabled={testStatus === 'firing' || !settings?.webhookUrl}
             className="w-full flex items-center justify-center gap-2 py-3 text-sm font-bold tracking-widest transition-all hover:opacity-80 disabled:opacity-30"
-            style={{ background: teal, color: 'hsl(173 100% 5%)' }}
+            style={{ background: teal, color: 'hsl(173 100% 5%)', borderRadius: '2px' }}
           >
             <Zap size={14} />
             {testStatus === 'firing' ? 'FIRING...' : testStatus === 'sent' ? 'SENT ✓' : 'FIRE WEBHOOK'}

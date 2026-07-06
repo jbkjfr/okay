@@ -54,11 +54,11 @@ export default function Events() {
         <div className="card-dashed overflow-hidden">
           {/* Table header */}
           <div
-            className="grid text-xs tracking-widest px-4 py-3"
+            className="grid gap-3 text-xs tracking-widest px-[18px] py-3"
             style={{
               color: dim,
               borderBottom: '1px dashed hsl(173 60% 18%)',
-              gridTemplateColumns: '48px 220px 200px 1fr',
+              gridTemplateColumns: '60px 220px 200px 1fr',
             }}
           >
             <span>TYPE</span>
@@ -77,9 +77,9 @@ export default function Events() {
               return (
                 <div
                   key={event.id}
-                  className="grid px-4 py-3 text-xs tracking-wider items-center transition-colors hover:bg-white/5"
+                  className="grid gap-3 px-[18px] py-4 text-xs tracking-wider items-center transition-colors hover:bg-white/5"
                   style={{
-                    gridTemplateColumns: '32px 220px 200px 1fr',
+                    gridTemplateColumns: '60px 220px 200px 1fr',
                     borderBottom: idx < events.length - 1 ? '1px solid hsl(173 60% 10%)' : 'none',
                     color: teal,
                   }}

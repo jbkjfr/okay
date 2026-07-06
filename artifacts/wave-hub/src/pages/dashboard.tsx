@@ -150,9 +150,9 @@ export default function Dashboard() {
             const statusColor = isOnline ? teal : isOffline ? '#ff4444' : dim;
 
             return (
-              <div key={asset.id} className="card-dashed p-4 transition-colors">
+              <div key={asset.id} className="card-dashed p-5 transition-all hover:shadow-[0_0_12px_rgba(0,229,204,0.08)] flex flex-col">
                 {/* Card header */}
-                <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="flex items-start justify-between gap-4 mb-4">
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-bold tracking-wider truncate" style={{ color: teal }}>
                       {'> '}{asset.name.toUpperCase()}
@@ -161,7 +161,7 @@ export default function Dashboard() {
                       BY [{asset.creator.toUpperCase()}]
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-3 shrink-0">
                     <div
                       className="flex items-center gap-1.5 px-2 py-0.5 text-xs tracking-widest border"
                       style={{ color: statusColor, borderColor: statusColor }}
@@ -194,28 +194,28 @@ export default function Dashboard() {
                 </div>
 
                 {/* Stats grid */}
-                <div className="grid grid-cols-2 gap-x-4 gap-y-3 mb-4">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-4 mb-4 flex-1">
                   <div>
-                    <div className="text-xs tracking-widest mb-0.5" style={{ color: dim }}>PLAYING</div>
-                    <div className="text-lg font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.playing)}</div>
+                    <div className="text-xs tracking-widest mb-1 opacity-70" style={{ color: dim }}>PLAYING</div>
+                    <div className="text-xl font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.playing)}</div>
                   </div>
                   <div>
-                    <div className="text-xs tracking-widest mb-0.5" style={{ color: dim }}>MAX PLAYERS</div>
-                    <div className="text-lg font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.maxPlayers)}</div>
+                    <div className="text-xs tracking-widest mb-1 opacity-70" style={{ color: dim }}>MAX PLAYERS</div>
+                    <div className="text-xl font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.maxPlayers)}</div>
                   </div>
                   <div>
-                    <div className="text-xs tracking-widest mb-0.5" style={{ color: dim }}>VISITS</div>
-                    <div className="text-base font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.visits)}</div>
+                    <div className="text-xs tracking-widest mb-1 opacity-70" style={{ color: dim }}>VISITS</div>
+                    <div className="text-xl font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.visits)}</div>
                   </div>
                   <div>
-                    <div className="text-xs tracking-widest mb-0.5" style={{ color: dim }}>FAVORITES</div>
-                    <div className="text-base font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.favorites)}</div>
+                    <div className="text-xs tracking-widest mb-1 opacity-70" style={{ color: dim }}>FAVORITES</div>
+                    <div className="text-xl font-bold tracking-wider" style={{ color: teal }}>{formatNum(asset.favorites)}</div>
                   </div>
                 </div>
 
                 {/* Footer */}
                 <div
-                  className="flex items-center justify-between text-xs tracking-wider mb-3 pt-2"
+                  className="flex items-center justify-between text-xs tracking-wider mb-3 mt-6 pt-3"
                   style={{ color: dim, borderTop: '1px dashed hsl(173 60% 18%)' }}
                 >
                   <span>□ AUTO REFRESH: ON</span>
@@ -223,7 +223,10 @@ export default function Dashboard() {
                 </div>
 
                 {/* Links */}
-                <div className="flex items-center gap-4 text-xs tracking-wider" style={{ color: teal }}>
+                <div 
+                  className="flex items-center gap-4 text-xs tracking-wider font-bold pt-3" 
+                  style={{ color: teal, borderTop: '1px dashed hsl(173 60% 18%)' }}
+                >
                   <a
                     href={asset.robloxUrl}
                     target="_blank"

@@ -17,12 +17,16 @@ export function Layout({ children }: LayoutProps) {
     <div className="min-h-screen flex flex-col" style={{ background: 'hsl(155 18% 5%)' }}>
       {/* Top nav */}
       <nav
-        className="flex items-center justify-between px-6 py-3 border-b"
-        style={{ borderColor: 'hsl(173 60% 18%)', background: 'hsl(155 20% 4%)' }}
+        className="flex items-center justify-between px-6 py-4 border-b relative z-10"
+        style={{ 
+          borderColor: 'hsl(173 60% 18%)', 
+          background: 'hsl(155 20% 4%)',
+          boxShadow: '0 4px 20px rgba(0,229,204,0.05)'
+        }}
       >
         {/* Logo */}
         <div className="flex items-center gap-2 text-primary font-mono font-bold text-sm tracking-widest">
-          <span className="text-primary">{'>=_'}</span>
+          <span className="text-primary">{'>_'}</span>
           <span>WAVE HUB</span>
         </div>
 

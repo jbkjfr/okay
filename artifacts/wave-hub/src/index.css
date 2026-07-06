@@ -68,6 +68,9 @@
     text-transform: none;
     letter-spacing: normal;
   }
+  ::placeholder {
+    text-transform: lowercase;
+  }
 }
 
 /* Scrollbar */

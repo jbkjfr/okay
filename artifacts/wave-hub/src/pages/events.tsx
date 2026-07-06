@@ -32,7 +32,8 @@ export default function Events() {
   const { data: events = [], isLoading } = useListEvents({
     query: {
       queryKey: getListEventsQueryKey(),
-      refetchInterval: 30000,
+      refetchInterval: 5000,
+      refetchOnWindowFocus: true,
     },
   });
 

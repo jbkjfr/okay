@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useGetSettings,
   useUpdateSettings,
-  useTestWebhook,
   useListAssets,
   getGetSettingsQueryKey,
   getListAssetsQueryKey,
@@ -147,7 +146,25 @@ export default function Settings() {
     },
   });
 
-  const testMutation = useTestWebhook();
+  const [testStatus, setTestStatus] = useState<'idle' | 'firing' | 'sent' | 'error'>('idle');
+
+  const fireWebhook = useCallback(async () => {
+    setTestStatus('firing');
+    try {
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/settings/test-webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: payloadType }),
+      });
+      if (!res.ok) throw new Error('failed');
+      setTestStatus('sent');
+      setTimeout(() => setTestStatus('idle'), 3000);
+    } catch {
+      setTestStatus('error');
+      setTimeout(() => setTestStatus('idle'), 3000);
+    }
+  }, [payloadType]);
 
   // Use the asset with highest player count for the preview
   const previewAsset = [...assets].sort((a, b) => b.playing - a.playing)[0] ?? null;
@@ -254,16 +271,16 @@ export default function Settings() {
           </div>
 
           <button
-            onClick={() => testMutation.mutate()}
-            disabled={testMutation.isPending || !settings?.webhookUrl}
+            onClick={fireWebhook}
+            disabled={testStatus === 'firing' || !settings?.webhookUrl}
             className="w-full flex items-center justify-center gap-2 py-3 text-sm font-bold tracking-widest transition-all hover:opacity-80 disabled:opacity-30"
             style={{ background: teal, color: 'hsl(173 100% 5%)' }}
           >
             <Zap size={14} />
-            {testMutation.isPending ? 'FIRING...' : testMutation.isSuccess ? 'SENT ✓' : 'FIRE WEBHOOK'}
+            {testStatus === 'firing' ? 'FIRING...' : testStatus === 'sent' ? 'SENT ✓' : 'FIRE WEBHOOK'}
           </button>
 
-          {testMutation.isError && (
+          {testStatus === 'error' && (
             <p className="text-xs mt-2 tracking-wider text-center" style={{ color: '#ff4444' }}>
               FAILED — CHECK WEBHOOK URL
             </p>

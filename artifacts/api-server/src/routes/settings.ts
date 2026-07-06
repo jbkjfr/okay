@@ -1,13 +1,17 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
-import { db, settingsTable, eventsTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
+import { db, settingsTable, eventsTable, assetsTable } from "@workspace/db";
 import {
   GetSettingsResponse,
   UpdateSettingsBody,
   UpdateSettingsResponse,
   TestWebhookResponse,
 } from "@workspace/api-zod";
-import { sendDiscordWebhook, buildTestPayload } from "../lib/discord";
+import {
+  sendDiscordWebhook,
+  buildTestPayload,
+  buildStatusChangePayload,
+} from "../lib/discord";
 
 const router: IRouter = Router();
 
@@ -47,7 +51,34 @@ router.post("/settings/test-webhook", async (req, res): Promise<void> => {
     return;
   }
 
-  const payload = buildTestPayload();
+  const type = req.body?.type as string | undefined;
+
+  let payload;
+  if (type === "online" || type === "offline") {
+    // Use the asset with the most players as the example
+    const [asset] = await db
+      .select()
+      .from(assetsTable)
+      .orderBy(desc(assetsTable.playing))
+      .limit(1);
+
+    if (!asset) {
+      // Fallback to diagnostic if no assets exist
+      payload = buildTestPayload();
+    } else {
+      payload = buildStatusChangePayload(
+        asset.name,
+        type === "online",
+        asset.playing,
+        asset.robloxUrl,
+        asset.creator,
+        asset.discordInvite ?? undefined,
+      );
+    }
+  } else {
+    payload = buildTestPayload();
+  }
+
   const sent = await sendDiscordWebhook(settings.webhookUrl, payload);
 
   if (!sent) {
@@ -57,7 +88,7 @@ router.post("/settings/test-webhook", async (req, res): Promise<void> => {
 
   await db.insert(eventsTable).values({
     eventType: "test_webhook",
-    message: "Test webhook sent successfully",
+    message: `Test webhook sent successfully (${type ?? "diagnostic"})`,
   });
 
   res.json(TestWebhookResponse.parse({ ok: true }));

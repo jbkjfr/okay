@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useListAssets,
@@ -30,6 +30,11 @@ export default function Dashboard() {
   const refreshMutation = useRefreshAsset();
   const [refreshingIds, setRefreshingIds] = useState<Set<number>>(new Set());
 
+  const assetsRef = useRef(assets);
+  assetsRef.current = assets;
+  const refreshingIdsRef = useRef(refreshingIds);
+  refreshingIdsRef.current = refreshingIds;
+
   async function handleRefresh(id: number) {
     setRefreshingIds(prev => new Set([...prev, id]));
     try {
@@ -39,6 +44,36 @@ export default function Dashboard() {
       setRefreshingIds(prev => { const s = new Set(prev); s.delete(id); return s; });
     }
   }
+
+  // Auto-refresh every card every 5 seconds, staggered by index
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const intervals: ReturnType<typeof setInterval>[] = [];
+
+    function scheduleCard(id: number, delay: number) {
+      const t = setTimeout(() => {
+        const iv = setInterval(() => {
+          if (!refreshingIdsRef.current.has(id)) {
+            handleRefresh(id);
+          }
+        }, 5000);
+        intervals.push(iv);
+        // fire immediately after initial delay
+        if (!refreshingIdsRef.current.has(id)) handleRefresh(id);
+      }, delay);
+      timers.push(t);
+    }
+
+    assetsRef.current.forEach((asset, i) => scheduleCard(asset.id, i * 1000));
+
+    return () => {
+      timers.forEach(clearTimeout);
+      intervals.forEach(clearInterval);
+    };
+  // Re-run when the set of asset IDs changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assets.map(a => a.id).join(',')]);
+
   const createMutation = useCreateAsset({
     mutation: {
       onSuccess: () => {

@@ -7,10 +7,7 @@ import {
   getGetSettingsQueryKey,
   getListAssetsQueryKey,
 } from '@workspace/api-client-react';
-import { Save, Zap } from 'lucide-react';
-
-const teal = 'hsl(173 100% 45%)';
-const dim = 'hsl(173 40% 45%)';
+import { Save, Zap, Info } from 'lucide-react';
 
 type PayloadType = 'diagnostic' | 'online' | 'offline';
 
@@ -166,29 +163,30 @@ export default function Settings() {
     }
   }, [payloadType]);
 
-  // Use the asset with highest player count for the preview
   const previewAsset = [...assets].sort((a, b) => b.playing - a.playing)[0] ?? null;
 
   return (
-    <div>
+    <div className="max-w-[1400px] mx-auto">
+      {/* Header */}
       <div className="mb-8">
-        <h1 className="text-xl font-bold tracking-widest" style={{ color: teal }}>
-          / SYSTEM CONFIGURATION
-        </h1>
+        <div className="mb-3">
+          <h1 className="text-2xl font-bold tracking-widest text-primary">SYSTEM CONFIGURATION</h1>
+        </div>
+        <div className="w-full h-px bg-primary opacity-30"></div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         {/* LEFT: Discord Integration */}
-        <div className="card-dashed p-6">
-          <h2 className="text-sm font-bold tracking-widest mb-1" style={{ color: teal }}>
+        <div className="bg-[#101412] p-6 border border-[#12231f]">
+          <h2 className="text-sm font-bold tracking-widest mb-1 text-primary">
             {'> DISCORD INTEGRATION'}
           </h2>
-          <p className="text-xs tracking-wider mb-6" style={{ color: dim }}>
+          <p className="text-xs tracking-wider mb-8 text-primary opacity-60">
             CONFIGURE SYSTEM ALERTS DESTINATION
           </p>
 
-          <div className="mb-4">
-            <label className="block text-xs tracking-widest mb-2" style={{ color: dim }}>
+          <div className="mb-8">
+            <label className="block text-xs tracking-widest mb-3 text-primary opacity-70">
               DISCORD WEBHOOK URL
             </label>
             <input
@@ -196,10 +194,9 @@ export default function Settings() {
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://discord.com/api/webhooks/..."
-              className="w-full px-3 py-2 text-xs font-mono bg-transparent border outline-none focus:border-primary transition-colors"
-              style={{ borderColor: 'hsl(173 60% 20%)', color: teal, background: 'hsl(155 18% 4%)' }}
+              className="w-full px-2 py-3 text-sm font-mono bg-transparent border-b border-b-primary/30 outline-none focus:border-b-primary transition-colors text-primary placeholder:opacity-30"
             />
-            <p className="text-xs mt-1.5 tracking-wider" style={{ color: dim }}>
+            <p className="text-[10px] mt-2 tracking-wider text-primary opacity-50">
               LEAVE BLANK TO DISABLE ALERTS
             </p>
           </div>
@@ -210,58 +207,60 @@ export default function Settings() {
               updateMutation.mutate({ data: { webhookUrl: webhookUrl || null } });
             }}
             disabled={updateMutation.isPending}
-            className="flex items-center gap-2 px-4 py-2 text-xs tracking-widest border transition-all hover:opacity-80 disabled:opacity-40"
-            style={{ borderColor: teal, color: teal, background: 'hsl(173 100% 5%)' }}
+            className="flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold tracking-widest rounded-sm border border-primary transition-all bg-transparent text-primary hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
           >
-            <Save size={12} />
+            <Save size={14} />
             {updateMutation.isPending ? 'SAVING...' : saveStatus === 'saved' ? 'SAVED ✓' : saveStatus === 'error' ? 'ERROR ✗' : 'SAVE CONFIGURATION'}
           </button>
 
-          <div className="mt-8 pt-6">
-            <div className="pl-3 py-1 border-l-2 text-xs tracking-wider leading-relaxed" style={{ borderColor: teal, color: dim }}>
-              ALERTS ARE SENT WHEN A GAME CHANGES STATUS.<br />
-              SET A DISCORD WEBHOOK URL FROM YOUR SERVER SETTINGS.
+          <div className="mt-8 pt-6 border-t border-[#12231f]">
+            <div className="flex gap-3 p-4 bg-[#141b18] border-l-2 border-primary">
+              <Info size={16} className="text-primary shrink-0 mt-0.5" />
+              <div className="text-xs tracking-wider leading-relaxed text-primary opacity-80">
+                ALERTS ARE SENT WHEN A GAME CHANGES STATUS.<br />
+                SET A DISCORD WEBHOOK URL FROM YOUR SERVER SETTINGS.
+              </div>
             </div>
           </div>
         </div>
 
         {/* RIGHT: Webhook Tester */}
-        <div className="card-dashed p-6">
-          <h2 className="text-sm font-bold tracking-widest mb-1" style={{ color: teal }}>
+        <div className="bg-[#101412] p-6 border border-[#12231f]">
+          <h2 className="text-sm font-bold tracking-widest mb-1 text-primary">
             {'> WEBHOOK TESTER'}
           </h2>
-          <p className="text-xs tracking-wider mb-6" style={{ color: dim }}>
+          <p className="text-xs tracking-wider mb-8 text-primary opacity-60">
             PREVIEW EXACT DISCORD MESSAGE BEFORE FIRING
           </p>
 
-          <div className="mb-4">
-            <label className="block text-xs tracking-widest mb-2" style={{ color: dim }}>
+          <div className="mb-6">
+            <label className="block text-xs tracking-widest mb-3 text-primary opacity-70">
               TARGET WEBHOOK URL
             </label>
             <input
               type="text"
               value={settings?.webhookUrl ?? ''}
               readOnly
-              className="w-full px-3 py-2 text-xs font-mono bg-transparent border outline-none opacity-60"
-              style={{ borderColor: 'hsl(173 60% 20%)', color: teal, background: 'hsl(155 18% 4%)' }}
+              className="w-full px-2 py-2 text-sm font-mono bg-transparent border-b border-b-primary/20 outline-none opacity-40 text-primary"
             />
           </div>
 
-          <div className="mb-4 border-b pb-5" style={{ borderColor: 'hsl(173 60% 15%)' }}>
-            <label className="block text-xs tracking-widest mb-2" style={{ color: dim }}>
+          <div className="mb-8">
+            <label className="block text-xs tracking-widest mb-3 text-primary opacity-70">
               PAYLOAD TYPE
             </label>
-            <div className="flex gap-2 flex-wrap">
-              {(['diagnostic', 'online', 'offline'] as PayloadType[]).map((pt) => (
+            <div className="flex w-full rounded-sm border border-primary/40 overflow-hidden">
+              {(['diagnostic', 'online', 'offline'] as PayloadType[]).map((pt, idx, arr) => (
                 <button
                   key={pt}
                   onClick={() => setPayloadType(pt)}
-                  className="px-3 py-1.5 text-xs tracking-widest border transition-all"
-                  style={{
-                    borderColor: payloadType === pt ? teal : 'hsl(173 60% 20%)',
-                    color: payloadType === pt ? teal : dim,
-                    background: payloadType === pt ? 'hsl(173 100% 5%)' : 'transparent',
-                  }}
+                  className={`flex-1 py-2 text-xs tracking-widest font-bold transition-all ${
+                    idx !== arr.length - 1 ? 'border-r border-primary/40' : ''
+                  } ${
+                    payloadType === pt 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-transparent text-primary hover:bg-primary/10'
+                  }`}
                 >
                   {pt === 'diagnostic' ? 'DIAGNOSTIC' : pt === 'online' ? 'ONLINE ALERT' : 'OFFLINE ALERT'}
                 </button>
@@ -270,8 +269,8 @@ export default function Settings() {
           </div>
 
           {/* Exact Discord preview */}
-          <div className="mb-5">
-            <label className="block text-xs tracking-widest mb-2" style={{ color: dim }}>
+          <div className="mb-8">
+            <label className="block text-xs tracking-widest mb-3 text-primary opacity-70">
               EXACT DISCORD PREVIEW
             </label>
             <DiscordEmbedPreview type={payloadType} asset={previewAsset} />
@@ -280,15 +279,14 @@ export default function Settings() {
           <button
             onClick={fireWebhook}
             disabled={testStatus === 'firing' || !settings?.webhookUrl}
-            className="w-full flex items-center justify-center gap-2 py-3 text-sm font-bold tracking-widest transition-all hover:opacity-80 disabled:opacity-30"
-            style={{ background: teal, color: 'hsl(173 100% 5%)', borderRadius: '2px' }}
+            className="w-full flex items-center justify-center gap-2 py-3.5 text-xs font-bold tracking-widest transition-all hover:opacity-80 disabled:opacity-30 bg-primary text-primary-foreground rounded-sm hover:[box-shadow:0_0_15px_rgba(0,229,204,0.4)]"
           >
             <Zap size={14} />
             {testStatus === 'firing' ? 'FIRING...' : testStatus === 'sent' ? 'SENT ✓' : 'FIRE WEBHOOK'}
           </button>
 
           {testStatus === 'error' && (
-            <p className="text-xs mt-2 tracking-wider text-center" style={{ color: '#ff4444' }}>
+            <p className="text-xs mt-3 tracking-wider text-center text-destructive">
               FAILED — CHECK WEBHOOK URL
             </p>
           )}

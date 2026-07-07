@@ -4,7 +4,7 @@ import { fetchRobloxGameInfo } from "./roblox";
 import { sendDiscordWebhook, buildStatusChangePayload } from "./discord";
 import { logger } from "./logger";
 
-const POLL_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+const POLL_INTERVAL_MS = 2 * 60 * 1000; // 5 minutes
 
 async function pollAsset(assetId: number): Promise<void> {
   const [asset] = await db

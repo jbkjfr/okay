@@ -21,19 +21,19 @@ function formatTime(iso: string) {
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const { data: assets = [], isLoading } = useListAssets({
-    query: { queryKey: getListAssetsQueryKey(), refetchInterval: 60000 },
+    query: { queryKey: getListAssetsQueryKey(), refetchInterval: 5000, refetchOnWindowFocus: true },
   });
 
   const deleteMutation = useDeleteAsset({
-    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getListAssetsQueryKey() }) },
+    mutation: { onSuccess: () => queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() }) },
   });
   const refreshMutation = useRefreshAsset({
-    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getListAssetsQueryKey() }) },
+    mutation: { onSuccess: () => queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() }) },
   });
   const createMutation = useCreateAsset({
     mutation: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListAssetsQueryKey() });
+        queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() });
         setRobloxUrl('');
         setDiscordInvite('');
         setAddError('');

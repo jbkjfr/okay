@@ -28,48 +28,41 @@ export default function Dashboard() {
   });
 
   const [refreshingIds, setRefreshingIds] = useState<Set<number>>(new Set());
-  // Use a ref so intervals always call the latest version without stale closures
-  const refreshingIdsRef = useRef(refreshingIds);
-  refreshingIdsRef.current = refreshingIds;
+
+  // Always-current refs so the interval never has stale closures
+  const assetsRef = useRef(assets);
+  assetsRef.current = assets;
   const queryClientRef = useRef(queryClient);
   queryClientRef.current = queryClient;
 
-  const handleRefresh = useRef(async (id: number) => {
-    if (refreshingIdsRef.current.has(id)) return;
+  const BASE = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
+
+  // Manual refresh — no gating, always fires
+  async function handleRefresh(id: number) {
     setRefreshingIds(prev => new Set([...prev, id]));
     try {
-      const base = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
-      await fetch(`${base}/api/assets/${id}/refresh`, { method: 'POST' });
+      await fetch(`${BASE}/api/assets/${id}/refresh`, { method: 'POST' });
       await queryClientRef.current.refetchQueries({ queryKey: getListAssetsQueryKey() });
-    } catch {
-      // silent fail — will retry next interval
-    } finally {
+    } catch { /* ignore */ } finally {
       setRefreshingIds(prev => { const s = new Set(prev); s.delete(id); return s; });
     }
-  }).current;
+  }
 
-  // Per-card auto-refresh every 5 s, staggered by index so they don't all fire at once
-  const assetIdKey = assets.map(a => a.id).join(',');
+  // Single interval — reads latest asset list from ref every tick, never re-created
   useEffect(() => {
-    const ids = assetIdKey ? assetIdKey.split(',').map(Number) : [];
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const intervals: ReturnType<typeof setInterval>[] = [];
-
-    ids.forEach((id, i) => {
-      const t = setTimeout(() => {
-        handleRefresh(id);
-        const iv = setInterval(() => handleRefresh(id), 5000);
-        intervals.push(iv);
-      }, i * 1200);
-      timers.push(t);
-    });
-
-    return () => {
-      timers.forEach(clearTimeout);
-      intervals.forEach(clearInterval);
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assetIdKey]);
+    const iv = setInterval(async () => {
+      const current = assetsRef.current;
+      if (!current.length) return;
+      const base = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
+      for (const asset of current) {
+        try {
+          await fetch(`${base}/api/assets/${asset.id}/refresh`, { method: 'POST' });
+        } catch { /* ignore */ }
+      }
+      queryClientRef.current.refetchQueries({ queryKey: getListAssetsQueryKey() });
+    }, 5000);
+    return () => clearInterval(iv);
+  }, []); // runs once, never re-created
 
   const createMutation = useCreateAsset({
     mutation: {

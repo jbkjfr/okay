@@ -27,9 +27,18 @@ export default function Dashboard() {
   const deleteMutation = useDeleteAsset({
     mutation: { onSuccess: () => queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() }) },
   });
-  const refreshMutation = useRefreshAsset({
-    mutation: { onSuccess: () => queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() }) },
-  });
+  const refreshMutation = useRefreshAsset();
+  const [refreshingIds, setRefreshingIds] = useState<Set<number>>(new Set());
+
+  async function handleRefresh(id: number) {
+    setRefreshingIds(prev => new Set([...prev, id]));
+    try {
+      await refreshMutation.mutateAsync({ id });
+      await queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() });
+    } finally {
+      setRefreshingIds(prev => { const s = new Set(prev); s.delete(id); return s; });
+    }
+  }
   const createMutation = useCreateAsset({
     mutation: {
       onSuccess: () => {
@@ -173,13 +182,13 @@ export default function Dashboard() {
                       {asset.status.toUpperCase()}
                     </div>
                     <button
-                      onClick={() => refreshMutation.mutate({ id: asset.id })}
-                      disabled={refreshMutation.isPending}
+                      onClick={() => handleRefresh(asset.id)}
+                      disabled={refreshingIds.has(asset.id)}
                       className="p-1 transition-opacity hover:opacity-60"
                       style={{ color: dim }}
                       title="Refresh"
                     >
-                      <RefreshCw size={12} className={refreshMutation.isPending ? 'animate-spin' : ''} />
+                      <RefreshCw size={12} className={refreshingIds.has(asset.id) ? 'animate-spin' : ''} />
                     </button>
                     <button
                       onClick={() => deleteMutation.mutate({ id: asset.id })}

@@ -4,7 +4,6 @@ import {
   useListAssets,
   getListAssetsQueryKey,
   useDeleteAsset,
-  useRefreshAsset,
   useCreateAsset,
 } from '@workspace/api-client-react';
 import { RefreshCw, Trash2, ExternalLink, MessageSquare, ArrowRight, X, Clock } from 'lucide-react';
@@ -27,49 +26,50 @@ export default function Dashboard() {
   const deleteMutation = useDeleteAsset({
     mutation: { onSuccess: () => queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() }) },
   });
-  const refreshMutation = useRefreshAsset();
-  const [refreshingIds, setRefreshingIds] = useState<Set<number>>(new Set());
 
-  const assetsRef = useRef(assets);
-  assetsRef.current = assets;
+  const [refreshingIds, setRefreshingIds] = useState<Set<number>>(new Set());
+  // Use a ref so intervals always call the latest version without stale closures
   const refreshingIdsRef = useRef(refreshingIds);
   refreshingIdsRef.current = refreshingIds;
+  const queryClientRef = useRef(queryClient);
+  queryClientRef.current = queryClient;
 
-  async function handleRefresh(id: number) {
+  const handleRefresh = useRef(async (id: number) => {
+    if (refreshingIdsRef.current.has(id)) return;
     setRefreshingIds(prev => new Set([...prev, id]));
     try {
-      await refreshMutation.mutateAsync({ id });
-      await queryClient.refetchQueries({ queryKey: getListAssetsQueryKey() });
+      const base = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
+      await fetch(`${base}/api/assets/${id}/refresh`, { method: 'POST' });
+      await queryClientRef.current.refetchQueries({ queryKey: getListAssetsQueryKey() });
+    } catch {
+      // silent fail — will retry next interval
     } finally {
       setRefreshingIds(prev => { const s = new Set(prev); s.delete(id); return s; });
     }
-  }
+  }).current;
 
+  // Per-card auto-refresh every 5 s, staggered by index so they don't all fire at once
+  const assetIdKey = assets.map(a => a.id).join(',');
   useEffect(() => {
+    const ids = assetIdKey ? assetIdKey.split(',').map(Number) : [];
     const timers: ReturnType<typeof setTimeout>[] = [];
     const intervals: ReturnType<typeof setInterval>[] = [];
 
-    function scheduleCard(id: number, delay: number) {
+    ids.forEach((id, i) => {
       const t = setTimeout(() => {
-        const iv = setInterval(() => {
-          if (!refreshingIdsRef.current.has(id)) {
-            handleRefresh(id);
-          }
-        }, 5000);
+        handleRefresh(id);
+        const iv = setInterval(() => handleRefresh(id), 5000);
         intervals.push(iv);
-        if (!refreshingIdsRef.current.has(id)) handleRefresh(id);
-      }, delay);
+      }, i * 1200);
       timers.push(t);
-    }
-
-    assetsRef.current.forEach((asset, i) => scheduleCard(asset.id, i * 1000));
+    });
 
     return () => {
       timers.forEach(clearTimeout);
       intervals.forEach(clearInterval);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assets.map(a => a.id).join(',')]);
+  }, [assetIdKey]);
 
   const createMutation = useCreateAsset({
     mutation: {
